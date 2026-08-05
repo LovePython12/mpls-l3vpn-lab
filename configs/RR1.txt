@@ -1,0 +1,45 @@
+hostname RR1
+ip cef
+no ip domain-lookup
+line con 0
+ logging synchronous
+ exec-timeout 0 0
+!
+interface Loopback0
+ ip address 10.0.0.100 255.255.255.255
+!
+interface FastEthernet0/0
+ description to P1
+ ip address 10.1.6.2 255.255.255.252
+ no shutdown
+!
+router ospf 1
+ router-id 10.0.0.100
+ network 10.0.0.100 0.0.0.0 area 0
+ network 10.1.6.0 0.0.0.3 area 0
+!
+router bgp 65000
+ bgp router-id 10.0.0.100
+ no bgp default ipv4-unicast
+ no auto-summary
+ !
+ ! CRITICAL: this RR holds no VRFs, so by default it DISCARDS every VPNv4
+ ! route whose route-target it does not import. Without the next line the
+ ! PEs will peer fine and still learn nothing.
+ no bgp default route-target filter
+ !
+ neighbor 10.0.0.11 remote-as 65000
+ neighbor 10.0.0.11 update-source Loopback0
+ neighbor 10.0.0.12 remote-as 65000
+ neighbor 10.0.0.12 update-source Loopback0
+ !
+ address-family vpnv4
+  neighbor 10.0.0.11 activate
+  neighbor 10.0.0.11 send-community extended
+  neighbor 10.0.0.11 route-reflector-client
+  neighbor 10.0.0.12 activate
+  neighbor 10.0.0.12 send-community extended
+  neighbor 10.0.0.12 route-reflector-client
+ exit-address-family
+!
+end

@@ -1,0 +1,75 @@
+hostname PE2
+ip cef
+no ip domain-lookup
+line con 0
+ logging synchronous
+ exec-timeout 0 0
+!
+ip vrf CUST-A
+ rd 65000:100
+ route-target export 65000:100
+ route-target import 65000:100
+!
+ip vrf CUST-B
+ rd 65000:200
+ route-target export 65000:200
+ route-target import 65000:200
+!
+interface Loopback0
+ ip address 10.0.0.12 255.255.255.255
+!
+interface FastEthernet0/0
+ description to CE-A2  VRF CUST-A
+ ip vrf forwarding CUST-A
+ ip address 172.16.2.1 255.255.255.252
+ no shutdown
+!
+interface Ethernet1/0
+ description to CE-B2  VRF CUST-B  (same subnet as CUST-A on purpose)
+ ip vrf forwarding CUST-B
+ ip address 172.16.2.1 255.255.255.252
+ no shutdown
+!
+interface Ethernet1/1
+ description to P1
+ ip address 10.1.4.2 255.255.255.252
+ mpls ip
+ no shutdown
+!
+interface Ethernet1/2
+ description to P2
+ ip address 10.1.5.2 255.255.255.252
+ mpls ip
+ no shutdown
+!
+router ospf 1
+ router-id 10.0.0.12
+ network 10.0.0.12 0.0.0.0 area 0
+ network 10.1.4.0 0.0.0.3 area 0
+ network 10.1.5.0 0.0.0.3 area 0
+!
+mpls ldp router-id Loopback0 force
+!
+router bgp 65000
+ bgp router-id 10.0.0.12
+ no bgp default ipv4-unicast
+ no auto-summary
+ neighbor 10.0.0.100 remote-as 65000
+ neighbor 10.0.0.100 update-source Loopback0
+ !
+ address-family vpnv4
+  neighbor 10.0.0.100 activate
+  neighbor 10.0.0.100 send-community extended
+ exit-address-family
+ !
+ address-family ipv4 vrf CUST-A
+  neighbor 172.16.2.2 remote-as 65002
+  neighbor 172.16.2.2 activate
+ exit-address-family
+ !
+ address-family ipv4 vrf CUST-B
+  neighbor 172.16.2.2 remote-as 65004
+  neighbor 172.16.2.2 activate
+ exit-address-family
+!
+end

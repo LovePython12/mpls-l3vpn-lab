@@ -1,0 +1,5 @@
+*.zip
+*.unl.bak
+__pycache__/
+*.pyc
+.DS_Store

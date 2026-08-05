@@ -1,0 +1,21 @@
+hostname CE-B1
+ip cef
+no ip domain-lookup
+line con 0
+ logging synchronous
+ exec-timeout 0 0
+!
+interface Loopback0
+ ip address 192.168.10.1 255.255.255.0
+!
+interface FastEthernet0/0
+ ip address 172.16.1.2 255.255.255.252
+ no shutdown
+!
+router bgp 65003
+ bgp router-id 192.168.10.1
+ no auto-summary
+ network 192.168.10.0 mask 255.255.255.0
+ neighbor 172.16.1.1 remote-as 65000
+!
+end
